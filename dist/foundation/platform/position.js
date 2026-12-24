@@ -485,15 +485,22 @@ function position(anchorOrGetter, el, optionsOrGetter = {}) {
   const initial = read();
   let asked = optionsKey(initial);
   let askedArrow = arrowOf(initial);
+  let askedAnchor = anchorOf();
   function follow() {
     const options = read();
     const next = optionsKey(options);
     const arrow = arrowOf(options);
-    if (next === asked && arrow === askedArrow) {
+    const anchor = anchorOf();
+    const moved = anchor !== askedAnchor;
+    if (next === asked && arrow === askedArrow && !moved) {
       return;
     }
     asked = next;
     askedArrow = arrow;
+    askedAnchor = anchor;
+    if (moved) {
+      update();
+    }
     wake();
   }
   return Object.assign(stop, {
