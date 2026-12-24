@@ -242,6 +242,7 @@ function createPopupLayer(options) {
   const returnTrigger = options.returnTrigger ?? options.trigger;
   let place;
   let checkPlacement;
+  let movePlacement;
   let remodal;
   let observer;
   const complete = (open, closed) => options.onOpenChangeComplete?.(open, closed);
@@ -547,7 +548,8 @@ function createPopupLayer(options) {
       );
       place = placement.place;
       checkPlacement = placement.follow;
-      cleanups.push(placement, () => place = checkPlacement = void 0);
+      movePlacement = placement.move;
+      cleanups.push(placement, () => place = checkPlacement = movePlacement = void 0);
       if (config.rendered) {
         cleanups.push(config.rendered(placement.follow));
       }
@@ -1013,6 +1015,8 @@ function createPopupLayer(options) {
     // Checks the shown popup's placement without starting it over, like when
     // its arrow binds late, so an animation it runs goes on.
     checkPlacement: () => checkPlacement?.(),
+    // Places the shown popup at the trigger that took it over, with the render of its payload.
+    movePlacement: () => movePlacement?.(),
     // Applies `modal` again while shown, after it changed, like a sheet
     // crossing the snap point above which it's modal. Focus doesn't move.
     updateModal: () => remodal?.(),

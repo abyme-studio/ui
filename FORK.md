@@ -21,9 +21,10 @@ and where upstream tracks it, so the fork can go once upstream takes them:
   hours grew its page's memory without end (abyme's tessera memory run, 4 MB in 20 minutes).
   Upstream: no issue yet.
 
-- A popup another trigger takes over (`takeOver`: a list's one hover card, a menu bar's menu) is placed
-  at that trigger at once. It waited for the next animation frame, so where drawing does not wait for
-  the page's thread a frame showed the new payload at the old trigger. Upstream: no issue yet.
+- A popup another trigger takes over (`takeOver`: a list's one hover card, a menu bar's menu) gets its
+  new place with the render of its new payload. It got it an animation frame later, so where drawing
+  does not wait for the page's thread a frame showed the new payload at the old trigger. A popup the
+  browser places (CSS anchor positioning) is as it was. Upstream: no issue yet.
 
 Used by abyme's tessera spike (`spikes/tessera-bench`, the tests by role), whose kit renders every
 part as a `<box>`.

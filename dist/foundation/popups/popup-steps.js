@@ -138,7 +138,7 @@ function createOpenSteps(config) {
   }) {
     openAnchor = anchor;
     config.payload?.handOver(trigger, payload, { reason, event });
-    popup.checkPlacement();
+    popup.movePlacement();
   }
   const showFor = (reason, event) => attempt(
     { reason: imperative, event },

@@ -176,7 +176,7 @@ function preparePosition() {
   roomRegistered = true;
   ahead(() => registerUninherited(roomVariables));
 }
-function createWriter(el) {
+function createWriter(el, apply) {
   const written = /* @__PURE__ */ new Map();
   const changed = (name, value) => {
     if (written.get(name) === value) {
@@ -188,18 +188,20 @@ function createWriter(el) {
   return {
     style(name, value) {
       if (changed(`style:${name}`, value)) {
-        el.style.setProperty(name, value);
+        apply(() => el.style.setProperty(name, value));
       }
     },
     attribute(name, value) {
       if (!changed(name, value)) {
         return;
       }
-      if (value === null) {
-        el.removeAttribute(name);
-      } else {
-        el.setAttribute(name, value);
-      }
+      apply(() => {
+        if (value === null) {
+          el.removeAttribute(name);
+        } else {
+          el.setAttribute(name, value);
+        }
+      });
     },
     reset: () => written.clear()
   };
@@ -231,7 +233,14 @@ function position(anchorOrGetter, el, optionsOrGetter = {}) {
     left: "0",
     top: "0"
   });
-  const popup = createWriter(el);
+  let held;
+  const apply = (write) => held ? held.push(write) : write();
+  function release() {
+    const writes = held;
+    held = void 0;
+    writes?.forEach((write) => write());
+  }
+  const popup = createWriter(el, apply);
   const style = getComputedStyle(el);
   let arrowWriter;
   let last = "";
@@ -445,7 +454,7 @@ function position(anchorOrGetter, el, optionsOrGetter = {}) {
       );
       const offset = Math.round(placed2.offset / across);
       if (arrowWriter?.el !== arrow) {
-        arrowWriter = { el: arrow, write: createWriter(arrow) };
+        arrowWriter = { el: arrow, write: createWriter(arrow, apply) };
       }
       const { write } = arrowWriter;
       write.style("position", "absolute");
@@ -461,6 +470,7 @@ function position(anchorOrGetter, el, optionsOrGetter = {}) {
   let still = 0;
   function loop() {
     frame = 0;
+    release();
     still = update() ? 0 : still + 1;
     if (still < stillFrames || unwatched) {
       frame = requestAnimationFrame(loop);
@@ -471,10 +481,11 @@ function position(anchorOrGetter, el, optionsOrGetter = {}) {
     frame ||= requestAnimationFrame(loop);
   }
   const unwatch = watchMoves(wake, el);
-  const slow = setInterval(() => frame || update() && wake(), slowCheck);
+  const slow = setInterval(() => frame || held || update() && wake(), slowCheck);
   update();
   wake();
   const stop = () => {
+    held = void 0;
     cancelAnimationFrame(frame);
     clearInterval(slow);
     unwatch();
@@ -485,27 +496,33 @@ function position(anchorOrGetter, el, optionsOrGetter = {}) {
   const initial = read();
   let asked = optionsKey(initial);
   let askedArrow = arrowOf(initial);
-  let askedAnchor = anchorOf();
   function follow() {
+    release();
     const options = read();
     const next = optionsKey(options);
     const arrow = arrowOf(options);
-    const anchor = anchorOf();
-    const moved = anchor !== askedAnchor;
-    if (next === asked && arrow === askedArrow && !moved) {
+    if (next === asked && arrow === askedArrow) {
       return;
     }
     asked = next;
     askedArrow = arrow;
-    askedAnchor = anchor;
-    if (moved) {
-      update();
-    }
     wake();
   }
   return Object.assign(stop, {
     follow,
+    // Another trigger took the popup over: its place is worked out now, and
+    // written with the render that shows the new payload, so the two are drawn
+    // together, or in the next frame when nothing renders.
+    move() {
+      if (!anchoring) {
+        release();
+        held = [];
+        update();
+      }
+      wake();
+    },
     place() {
+      release();
       placed = false;
       last = "";
       popup.reset();
